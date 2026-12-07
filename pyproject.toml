@@ -17,6 +17,7 @@ dependencies = [
     "pandas>=2",
     "ty>=0.0.29",
     "ruff>=0.15.10",
+    "beartype>=0.23.1",
 ]
 
 [build-system]
@@ -39,7 +40,7 @@ cs336-basics = { path = "./cs336-basics", editable = true } # Change this path t
 [tool.pytest.ini_options]
 log_cli = true
 log_cli_level = "WARNING"
-addopts = "-s"
+addopts = "-s --jaxtyping-packages=my_project,beartype.beartype"
 filterwarnings = [
     "ignore::DeprecationWarning:torch.jit.*",
     "ignore:Attempting to run cuBLAS:UserWarning",
