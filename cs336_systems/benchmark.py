@@ -141,7 +141,7 @@ class BenchConfig:
     mode: BenchMode = BenchMode.F_B_AND_OPT
     device: str = "cuda:0"
     model_dtype: Literal["float32", "bfloat16"] = "float32"
-    autocast_dtype: Literal["float16", "bfloat16"] = "bfloat16"
+    autocast_dtype: Literal["float16", "bfloat16"] | None = "bfloat16"
     batch_size: int = 4
     warmup_steps: int = 5
     steps: int = 10
