@@ -4,8 +4,7 @@ import torch
 
 
 def get_batch(
-    dataset: npt.NDArray, batch_size: int, context_length: int, device: str, determenistic_start: int | None = None,
-    rng: np.random.Generator | None = None
+    dataset: npt.NDArray, batch_size: int, context_length: int, device: str, determenistic_start: int | None = None, rng: np.random.Generator | None = None
 ) -> tuple[torch.Tensor, torch.Tensor]:
     n = dataset.shape[0]
     if rng is not None:

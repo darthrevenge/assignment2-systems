@@ -11,7 +11,7 @@ import torch
 import tyro
 
 import wandb
-from cs336_basics import data_loader, module
+from cs336_basics_my import data_loader, module
 
 
 @dataclass
@@ -44,9 +44,7 @@ class TrainConfig:
     def __post_init__(self):
         if (self.num_steps is None) and (self.total_token_processed is None):
             self.total_token_processed = 327_680_000
-        assert (self.num_steps is None) ^ (self.total_token_processed is None), (
-            "either num_steps or total_token_processed should be set"
-        )
+        assert (self.num_steps is None) ^ (self.total_token_processed is None), "either num_steps or total_token_processed should be set"
 
         if self.min_lr is None:
             self.min_lr = self.max_lr * 0.1
@@ -93,12 +91,8 @@ class Config:
 
     def __post_init__(self):
         if self.train.num_steps is None:
-            assert self.train.total_token_processed is not None, (
-                "either num_steps or total_token_processed should be set"
-            )
-            self.train.num_steps = self.train.total_token_processed // (
-                self.train.batch_size * self.model.context_length
-            )
+            assert self.train.total_token_processed is not None, "either num_steps or total_token_processed should be set"
+            self.train.num_steps = self.train.total_token_processed // (self.train.batch_size * self.model.context_length)
         if isinstance(self.train.decay_steps, float):
             assert 0.0 < self.train.decay_steps <= 1.0, "decay_steps if float, must ∈ (0.0; 1.0]"
             self.train.decay_steps = max(int(self.train.decay_steps * self.train.num_steps), 1)
@@ -144,7 +138,7 @@ def main(cfg: Config) -> None:
         rope_theta=cfg.model.rope_theta,
         device=torch.device(cfg.train.device),
         dtype=torch.float32,
-        pre_norm = not cfg.model.post_norm,
+        pre_norm=not cfg.model.post_norm,
     ).to(torch.device(cfg.train.device))
     model = torch.compile(model)
     cross_entropy = torch.compile(module.cross_entropy)
@@ -189,9 +183,7 @@ def main(cfg: Config) -> None:
         with torch.no_grad():
             eval_loss = torch.zeros((), device=cfg.train.device)
             for _ in range(cfg.train.eval_batches):
-                inputs, targets = data_loader.get_batch(
-                    eval_data, cfg.train.eval_batch_size, cfg.model.context_length, cfg.train.device, rng=np_rng
-                )
+                inputs, targets = data_loader.get_batch(eval_data, cfg.train.eval_batch_size, cfg.model.context_length, cfg.train.device, rng=np_rng)
                 with torch.autocast(
                     device_type=torch.device(cfg.train.device).type,
                     dtype=torch.bfloat16,
@@ -203,7 +195,7 @@ def main(cfg: Config) -> None:
                 {
                     "eval/loss": eval_loss.item() / cfg.train.eval_batches,
                     "perf/time_m": (datetime.datetime.now() - start_time).total_seconds() / 60.0,
-                    "train/total_token_processed" : step * cfg.train.batch_size * cfg.model.context_length,
+                    "train/total_token_processed": step * cfg.train.batch_size * cfg.model.context_length,
                 },
                 step=step,
             )
@@ -217,12 +209,8 @@ def main(cfg: Config) -> None:
             group["lr"].fill_(lr)
 
         optimizer.zero_grad()
-        inputs, targets = data_loader.get_batch(
-            train_data, cfg.train.batch_size, cfg.model.context_length, cfg.train.device
-        )
-        with torch.autocast(
-            device_type=torch.device(cfg.train.device).type, dtype=torch.bfloat16, enabled=cfg.train.dtype == "bfloat16"
-        ):
+        inputs, targets = data_loader.get_batch(train_data, cfg.train.batch_size, cfg.model.context_length, cfg.train.device)
+        with torch.autocast(device_type=torch.device(cfg.train.device).type, dtype=torch.bfloat16, enabled=cfg.train.dtype == "bfloat16"):
             logits = model(inputs)
             train_loss = cross_entropy(logits, targets)
         train_loss.backward()
@@ -235,7 +223,7 @@ def main(cfg: Config) -> None:
                 {
                     "train/loss": train_loss.item(),
                     "train/lr": lr,
-                    "train/total_token_processed" : step * cfg.train.batch_size * cfg.model.context_length,
+                    "train/total_token_processed": step * cfg.train.batch_size * cfg.model.context_length,
                     "perf/time_m": (datetime.datetime.now() - start_time).total_seconds() / 60.0,
                 },
                 step=step,

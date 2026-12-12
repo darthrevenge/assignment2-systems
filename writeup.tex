@@ -1,0 +1,79 @@
+\documentclass[11pt]{article}
+
+% Layout & typography
+\usepackage[margin=1in]{geometry}
+\usepackage{microtype}
+\usepackage{parskip} % Space between paragraphs instead of indentation
+
+% Math
+\usepackage{amsmath, amssymb}
+
+% Tables & figures
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{booktabs} % Clean horizontal rules (\toprule, \midrule, \bottomrule)
+\usepackage{float}    % Allows [H] to force figure/table placement
+
+% Code blocks (works without --shell-escape)
+\usepackage{xcolor}
+\usepackage{listings}
+\lstset{
+    basicstyle=\ttfamily\small,
+    backgroundcolor=\color{gray!8},
+    frame=single,
+    rulecolor=\color{gray!30},
+    breaklines=true,
+    keywordstyle=\color{blue!70!black}\bfseries,
+    commentstyle=\color{green!45!black},
+    stringstyle=\color{red!60!black}
+}
+
+% Clickable links & references
+\usepackage[colorlinks=true, linkcolor=blue!60!black, urlcolor=blue!60!black]{hyperref}
+
+\title{CS336 Assignment 2: Systems and Parallelism}
+\author{Your Name}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\section{Benchmarking and Profiling}
+Write your analysis here. Reference tables like Table~\ref{tab:bench} and figures like Figure~\ref{fig:throughput}.
+
+\subsection{Results Table}
+\begin{table}[H]
+\centering
+\caption{Forward and backward pass latency (ms).}
+\label{tab:bench}
+\begin{tabular}{lrrr}
+\toprule
+\textbf{Model Size} & \textbf{Forward (ms)} & \textbf{Backward (ms)} & \textbf{Peak Mem (GB)} \\
+\midrule
+Small  & 12.4 & 28.1 & 4.2 \\
+Medium & 34.8 & 79.5 & 11.6 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Plot / Figure}
+% Uncomment once you have a plot saved in a figures/ folder:
+% \begin{figure}[H]
+% \centering
+% \includegraphics[width=0.8\linewidth]{figures/throughput.png}
+% \caption{Throughput scaling across batch sizes.}
+% \label{fig:throughput}
+% \end{figure}
+
+\section{Implementation Notes}
+Inline math uses dollar signs like $O(N^2 d)$, and display math uses:
+\begin{equation}
+    \text{Attention}(Q, K, V) = \text{softmax}\!\left(\frac{QK^\top}{\sqrt{d_k}}\right)V
+\end{equation}
+
+\begin{lstlisting}[language=Python]
+# Code snippet example
+torch.cuda.synchronize()
+\end{lstlisting}
+
+\end{document}

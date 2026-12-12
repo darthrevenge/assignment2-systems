@@ -13,18 +13,14 @@ from torch.optim.optimizer import ParamsT
 
 
 class Linear(nn.Module):
-    def __init__(
-        self, in_features: int, out_features: int, device: torch.device | None = None, dtype: torch.dtype | None = None
-    ) -> None:
+    def __init__(self, in_features: int, out_features: int, device: torch.device | None = None, dtype: torch.dtype | None = None) -> None:
         super().__init__()
-        self.weight: jt.Float[torch.nn.Parameter, "out in"] = torch.nn.Parameter(
-            data=torch.empty((out_features, in_features), dtype=dtype, device=device)
-        )
+        self.weight: jt.Float[torch.nn.Parameter, "out in"] = torch.nn.Parameter(data=torch.empty((out_features, in_features), dtype=dtype, device=device))
         std: float = math.sqrt(2.0 / (in_features + out_features))
         _ = nn.init.trunc_normal_(self.weight, std=std, a=-3 * std, b=3 * std)
 
     @override
-    #@jt.jaxtyped(typechecker=typechecker)
+    # @jt.jaxtyped(typechecker=typechecker)
     def forward(self, x: jt.Float[torch.Tensor, "... in"]) -> jt.Float[torch.Tensor, "... out"]:
         return x @ self.weight.T
 
@@ -50,7 +46,7 @@ class Embedding(nn.Module):
         _ = nn.init.trunc_normal_(self.weight, std=std, a=-3 * std, b=3 * std)
 
     @override
-    #@jt.jaxtyped(typechecker=typechecker)
+    # @jt.jaxtyped(typechecker=typechecker)
     def forward(self, token_ids: jt.Integer[torch.Tensor, "..."]) -> jt.Float[torch.Tensor, "... embedding_dim"]:
         return self.weight[token_ids]
 
@@ -61,18 +57,14 @@ class Embedding(nn.Module):
 
 
 class RMSNorm(nn.Module):
-    def __init__(
-        self, d_model: int, eps: float = 1e-5, device: torch.device | None = None, dtype: torch.dtype | None = None
-    ) -> None:
+    def __init__(self, d_model: int, eps: float = 1e-5, device: torch.device | None = None, dtype: torch.dtype | None = None) -> None:
         super().__init__()
-        self.weight: jt.Float[torch.nn.Parameter, d_model] = torch.nn.Parameter(
-            data=torch.ones((d_model,), dtype=dtype, device=device)
-        )
+        self.weight: jt.Float[torch.nn.Parameter, d_model] = torch.nn.Parameter(data=torch.ones((d_model,), dtype=dtype, device=device))
         self.eps = eps
         self.d_model = d_model
 
     @override
-    #@jt.jaxtyped(typechecker=typechecker)
+    # @jt.jaxtyped(typechecker=typechecker)
     def forward(self, x: jt.Float[torch.Tensor, "... d_model"]) -> jt.Float[torch.Tensor, "... d_model"]:
         dtype = x.dtype
         x = x.to(torch.float32)
@@ -134,7 +126,7 @@ class SwiGLU(nn.Module):
         _ = nn.init.trunc_normal_(self.w3, std=std, a=-3 * std, b=3 * std)
 
     @override
-    #@jt.jaxtyped(typechecker=typechecker)
+    # @jt.jaxtyped(typechecker=typechecker)
     def forward(self, x: jt.Float[torch.Tensor, "... d_model"]) -> jt.Float[torch.Tensor, "... d_model"]:
         w1x = einops.einsum(self.w1, x, "d_ff d_model, ... d_model -> ... d_ff")
         w3x = einops.einsum(self.w3, x, "d_ff d_model, ... d_model -> ... d_ff")
@@ -172,10 +164,8 @@ class RoPE(nn.Module):
         self.register_buffer("cos", torch.cos(thetas), persistent=False)
 
     @override
-    #@jt.jaxtyped(typechecker=typechecker)
-    def forward(
-        self, x: jt.Float[torch.Tensor, "... seq_len d_k"], token_positions: jt.Integer[torch.Tensor, "... seq_len"]
-    ) -> jt.Float[torch.Tensor, "... seq_len d_k"]:
+    # @jt.jaxtyped(typechecker=typechecker)
+    def forward(self, x: jt.Float[torch.Tensor, "... seq_len d_k"], token_positions: jt.Integer[torch.Tensor, "... seq_len"]) -> jt.Float[torch.Tensor, "... seq_len d_k"]:
         sin = self.sin[token_positions, :]
         cos = self.cos[token_positions, :]
         return x * cos + rotate_even_odd(x) * sin
@@ -196,7 +186,7 @@ def softmax(x: jt.Float[torch.Tensor, "..."], dim=-1) -> jt.Float[torch.Tensor, 
     return exp / exp.sum(dim=dim, keepdim=True)
 
 
-#@jt.jaxtyped(typechecker=typechecker)
+# @jt.jaxtyped(typechecker=typechecker)
 def scaled_dot_product_attention(
     q: jt.Float[torch.Tensor, "... query_len d_k"],
     k: jt.Float[torch.Tensor, "... seq_len d_k"],
@@ -207,9 +197,7 @@ def scaled_dot_product_attention(
     qkt = einops.einsum(q, k, "... query_len d_k, ... seq_len d_k -> ... query_len seq_len")
     if mask is not None:
         qkt = torch.where(mask, qkt, float("-inf"))
-    return einops.einsum(
-        softmax(qkt * inverse_sqrt_dk, dim=-1), v, "... query_len seq_len, ... seq_len d_v -> ... query_len d_v"
-    )
+    return einops.einsum(softmax(qkt * inverse_sqrt_dk, dim=-1), v, "... query_len seq_len, ... seq_len d_v -> ... query_len d_v")
 
 
 class MultiHeadSelfAttention(nn.Module):
@@ -222,12 +210,8 @@ class MultiHeadSelfAttention(nn.Module):
         rope: RoPE | None = None,
     ) -> None:
         super().__init__()
-        self.weight: jt.Float[torch.nn.Parameter, "3*d_model d_model"] = torch.nn.Parameter(
-            data=torch.empty((3 * d_model, d_model), dtype=dtype, device=device)
-        )
-        self.WO: jt.Float[torch.nn.Parameter, "d_model d_model"] = torch.nn.Parameter(
-            data=torch.empty((d_model, d_model), dtype=dtype, device=device)
-        )
+        self.weight: jt.Float[torch.nn.Parameter, "3*d_model d_model"] = torch.nn.Parameter(data=torch.empty((3 * d_model, d_model), dtype=dtype, device=device))
+        self.WO: jt.Float[torch.nn.Parameter, "d_model d_model"] = torch.nn.Parameter(data=torch.empty((d_model, d_model), dtype=dtype, device=device))
         self.d_model = d_model
         self.num_heads = num_heads
         self.d_h = d_model // num_heads
@@ -237,7 +221,7 @@ class MultiHeadSelfAttention(nn.Module):
         self.rope = rope
 
     @override
-    #@jt.jaxtyped(typechecker=typechecker)
+    # @jt.jaxtyped(typechecker=typechecker)
     def forward(
         self,
         x: jt.Float[torch.Tensor, "... seq_len d_model"],
@@ -245,18 +229,14 @@ class MultiHeadSelfAttention(nn.Module):
     ) -> jt.Float[torch.Tensor, "... seq_len d_model"]:
         QKV: jt.Float[torch.Tensor, "... seq_len d_model_times_3"] = x @ self.weight.T
 
-        Q = einops.rearrange(
-            QKV[..., : self.d_model], "... seq_len (h d_h) -> ... h seq_len d_h", h=self.num_heads, d_h=self.d_h
-        )
+        Q = einops.rearrange(QKV[..., : self.d_model], "... seq_len (h d_h) -> ... h seq_len d_h", h=self.num_heads, d_h=self.d_h)
         K = einops.rearrange(
             QKV[..., self.d_model : 2 * self.d_model],
             "... seq_len (h d_h) -> ... h seq_len d_h",
             h=self.num_heads,
             d_h=self.d_h,
         )
-        V = einops.rearrange(
-            QKV[..., 2 * self.d_model :], "... seq_len (h d_h) -> ... h seq_len d_h", h=self.num_heads, d_h=self.d_h
-        )
+        V = einops.rearrange(QKV[..., 2 * self.d_model :], "... seq_len (h d_h) -> ... h seq_len d_h", h=self.num_heads, d_h=self.d_h)
         if self.rope is not None:
             if token_positions is None:
                 token_positions = torch.arange(x.shape[-2], device=x.device)
@@ -264,12 +244,8 @@ class MultiHeadSelfAttention(nn.Module):
             K = self.rope(K, token_positions)  # pyright: ignore[reportConstantRedefinition]
         # TODO: in theory, mask could be provided to forward for more flexibility. But not now
         # especially since interface actually requires token_positions (see tests)
-        mask: jt.Float[torch.Tensor, "queires keys"] = torch.tril(
-            torch.ones((x.shape[-2], x.shape[-2]), device=x.device, dtype=torch.bool)
-        )
-        sdpa = einops.rearrange(
-            scaled_dot_product_attention(Q, K, V, mask), "... h query_len d_v -> ... query_len (h d_v)"
-        )
+        mask: jt.Float[torch.Tensor, "queires keys"] = torch.tril(torch.ones((x.shape[-2], x.shape[-2]), device=x.device, dtype=torch.bool))
+        sdpa = einops.rearrange(scaled_dot_product_attention(Q, K, V, mask), "... h query_len d_v -> ... query_len (h d_v)")
         return sdpa @ self.WO.T
 
     if typing.TYPE_CHECKING:
@@ -301,7 +277,7 @@ class TransformerBlock(nn.Module):
         self.pre_norm = pre_norm
 
     @override
-    #@jt.jaxtyped(typechecker=typechecker)
+    # @jt.jaxtyped(typechecker=typechecker)
     def forward(self, x: jt.Float[torch.Tensor, "... d_model"]) -> jt.Float[torch.Tensor, "... d_model"]:
         if self.pre_norm:
             x_orig = x
@@ -347,17 +323,13 @@ class TransformerLM(nn.Module):
             self.rope = RoPE(rope_theta, d_model // num_heads, context_length, device)
         else:
             self.rope = None
-        self.layers = nn.ModuleList(
-            TransformerBlock(d_model, num_heads, d_ff, device, dtype, self.rope, pre_norm) for _ in range(num_layers)
-        )
+        self.layers = nn.ModuleList(TransformerBlock(d_model, num_heads, d_ff, device, dtype, self.rope, pre_norm) for _ in range(num_layers))
         self.ln_final = RMSNorm(d_model, device=device, dtype=dtype)
         self.lm_head = Linear(d_model, vocab_size, device=device, dtype=dtype)
 
     @override
-    #@jt.jaxtyped(typechecker=typechecker)
-    def forward(
-        self, in_indices: jt.Int[torch.Tensor, " batch_size sequence_length"]
-    ) -> jt.Float[torch.Tensor, " batch_size sequence_length vocab_size"]:
+    # @jt.jaxtyped(typechecker=typechecker)
+    def forward(self, in_indices: jt.Int[torch.Tensor, " batch_size sequence_length"]) -> jt.Float[torch.Tensor, " batch_size sequence_length vocab_size"]:
         x = self.token_embeddings(in_indices)
         for layer in self.layers:
             x = typing.cast(TransformerBlock, layer)(x)
@@ -368,15 +340,11 @@ class TransformerLM(nn.Module):
     if typing.TYPE_CHECKING:
 
         @override
-        def __call__(
-            self, in_indices: jt.Int[torch.Tensor, " batch_size sequence_length"]
-        ) -> jt.Float[torch.Tensor, " batch_size sequence_length vocab_size"]: ...
+        def __call__(self, in_indices: jt.Int[torch.Tensor, " batch_size sequence_length"]) -> jt.Float[torch.Tensor, " batch_size sequence_length vocab_size"]: ...
 
 
-#@jt.jaxtyped(typechecker=typechecker)
-def cross_entropy(
-    logits: jt.Float[torch.Tensor, "... num_classes"], targets: jt.Int[torch.Tensor, "..."]
-) -> jt.Float[torch.Tensor, ""]:
+# @jt.jaxtyped(typechecker=typechecker)
+def cross_entropy(logits: jt.Float[torch.Tensor, "... num_classes"], targets: jt.Int[torch.Tensor, "..."]) -> jt.Float[torch.Tensor, ""]:
     x_max: jt.Float[torch.Tensor, "... num_classes"] = logits - logits.max(dim=-1, keepdim=True)[0]
     exp = torch.exp(x_max)
     return torch.mean(-torch.gather(x_max, -1, targets.unsqueeze(-1)) + torch.log(exp.sum(dim=-1, keepdim=True)))
@@ -439,20 +407,20 @@ class AdamW(torch.optim.Optimizer):
             for p in group["params"]:
                 if p.grad is None:
                     continue
-                grad = p.grad # Get the gradient of loss with respect to p.
+                grad = p.grad  # Get the gradient of loss with respect to p.
                 state = self.state[p]  # Get state associated with p.
                 if len(state) == 0:
-                    state['m'] = torch.zeros_like(p)
-                    state['v'] = torch.zeros_like(p)
-                    state['t'] = torch.zeros((), dtype=torch.float32, device=p.device)
-                m = state['m']
-                v = state['v']
-                t = state['t']
+                    state["m"] = torch.zeros_like(p)
+                    state["v"] = torch.zeros_like(p)
+                    state["t"] = torch.zeros((), dtype=torch.float32, device=p.device)
+                m = state["m"]
+                v = state["v"]
+                t = state["t"]
                 t.add_(1)
 
                 p.mul_(1.0 - lr * weight_decay)  # Apply weight decay
-                m.mul_(beta1).add_(grad, alpha=(1-beta1))
-                v.mul_(beta2).addcmul_(grad, grad, value=(1-beta2))
+                m.mul_(beta1).add_(grad, alpha=(1 - beta1))
+                v.mul_(beta2).addcmul_(grad, grad, value=(1 - beta2))
                 alpha_t = lr * torch.sqrt(1 - beta2**t) / (1 - beta1**t)
                 p.sub_(alpha_t * m / (torch.sqrt(v) + eps))
         return loss

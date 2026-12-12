@@ -12,7 +12,7 @@ from typing import Literal, Protocol, Self
 import regex as re
 import tyro
 
-from cs336_basics.pretokenization_example import find_chunk_boundaries
+from cs336_basics_my.pretokenization_example import find_chunk_boundaries
 
 PAT = r"""'(?:[sdmt]|ll|ve|re)| ?\p{L}+| ?\p{N}+| ?[^\s\p{L}\p{N}]+|\s+(?!\S)|\s+"""
 
@@ -34,9 +34,7 @@ def preprocess_chunk(text: str, special_tokens: Sequence[str]) -> Counter[str]:
     return counter
 
 
-def preprocess_chunk_from_file(
-    start: int, end: int, *, filename: str | os.PathLike[str], special_tokens: Sequence[str]
-) -> Counter[str]:
+def preprocess_chunk_from_file(start: int, end: int, *, filename: str | os.PathLike[str], special_tokens: Sequence[str]) -> Counter[str]:
     with open(filename, "rb") as f:
         _ = f.seek(start)
         chunk = f.read(end - start).decode("utf-8", errors="ignore")
@@ -59,16 +57,12 @@ def preprocess_file(
         counter_str: Counter[str] = Counter()
         with open(filename, "rb") as f:
             boundaries = find_chunk_boundaries(f, desired_num_chunks, split_special_token)
-        preprocess_chunk_fn = functools.partial(
-            preprocess_chunk_from_file, filename=filename, special_tokens=special_tokens
-        )
+        preprocess_chunk_fn = functools.partial(preprocess_chunk_from_file, filename=filename, special_tokens=special_tokens)
         with ProcessPoolExecutor(max_workers=num_processes) as executor:
             for dic in executor.map(preprocess_chunk_fn, boundaries[:-1], boundaries[1:]):
                 counter_str.update(dic)
 
-    counter_bytes: Counter[tuple[bytes, ...]] = Counter(
-        {tuple(map(lambda x: x.to_bytes(), string.encode("utf-8"))): num for string, num in counter_str.items()}
-    )
+    counter_bytes: Counter[tuple[bytes, ...]] = Counter({tuple(map(lambda x: x.to_bytes(), string.encode("utf-8"))): num for string, num in counter_str.items()})
     return counter_bytes
 
 
@@ -93,9 +87,7 @@ def train_tokenizer(
     split_special_token: bytes | None = b"<|endoftext|>",
     num_processes: int = 12,
 ) -> tuple[dict[int, bytes], list[tuple[bytes, bytes]]]:
-    count_by_pretoken = preprocess_file(
-        filename, 128, sorted(special_tokens, key=len, reverse=True), split_special_token, num_processes
-    )
+    count_by_pretoken = preprocess_file(filename, 128, sorted(special_tokens, key=len, reverse=True), split_special_token, num_processes)
     pretokens = list(count_by_pretoken.keys())
     counts = list(count_by_pretoken.values())
 
@@ -115,9 +107,7 @@ def train_tokenizer(
     for _freq, pairs in pairs_by_freq.items():
         heapq.heapify(pairs)
 
-    vocab = {i: i.to_bytes() for i in range(256)} | {
-        i + 256: token.encode("utf-8") for i, token in enumerate(special_tokens)
-    }
+    vocab = {i: i.to_bytes() for i in range(256)} | {i + 256: token.encode("utf-8") for i, token in enumerate(special_tokens)}
     merges: list[tuple[bytes, bytes]] = []
 
     while (len(vocab) < vocab_size) and maxfreq:

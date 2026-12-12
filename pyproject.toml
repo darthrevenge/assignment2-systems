@@ -18,6 +18,8 @@ dependencies = [
     "ty>=0.0.29",
     "ruff>=0.15.10",
     "beartype>=0.23.1",
+    "tyro>=1.0.17",
+    "immutabledict>=4.3.1",
 ]
 
 [build-system]

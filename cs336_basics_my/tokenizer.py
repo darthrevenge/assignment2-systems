@@ -10,29 +10,23 @@ import regex as re
 import tqdm
 import tyro
 
-from cs336_basics.train_bpe import PAT
+from cs336_basics_my.train_bpe import PAT
 
 
 class Tokenizer:
-    def __init__(
-        self, vocab: dict[int, bytes], merges: list[tuple[bytes, bytes]], special_tokens: list[str] | None = None
-    ):
+    def __init__(self, vocab: dict[int, bytes], merges: list[tuple[bytes, bytes]], special_tokens: list[str] | None = None):
         self.vocab: Final = vocab
         self.reverse_vocab: Final[dict[bytes, int]] = {value: key for key, value in vocab.items()}
         self.merges: Final = merges
         self.rank_by_merge: Final = {merge: rank for rank, merge in enumerate(merges)}
         self.special_tokens: Final = special_tokens
         if self.special_tokens is not None:
-            self._special_tokens_re = re.compile(
-                "(" + "|".join(map(re.escape, sorted(self.special_tokens, key=len, reverse=True))) + ")"
-            )
+            self._special_tokens_re = re.compile("(" + "|".join(map(re.escape, sorted(self.special_tokens, key=len, reverse=True))) + ")")
         else:
             self._special_tokens_re = None
 
     @classmethod
-    def from_files(
-        cls, vocab_filepath: str | Path, merges_filepath: str | Path, special_tokens: list[str] | None = None
-    ):
+    def from_files(cls, vocab_filepath: str | Path, merges_filepath: str | Path, special_tokens: list[str] | None = None):
         with open(vocab_filepath, "rb") as f:
             vocab = typing.cast(dict[int, bytes], pickle.load(f))
         with open(merges_filepath, "rb") as f:
@@ -92,9 +86,7 @@ class Tokenizer:
 
                 # for merge in self.merges:
                 while len(chunk) > 1:
-                    merge_rank = min(
-                        map(lambda x: self.rank_by_merge.get(x, len(self.merges)), itertools.pairwise(chunk))
-                    )
+                    merge_rank = min(map(lambda x: self.rank_by_merge.get(x, len(self.merges)), itertools.pairwise(chunk)))
                     if merge_rank == len(self.merges):
                         break
                     merge = self.merges[merge_rank]
