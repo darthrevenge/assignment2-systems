@@ -154,5 +154,7 @@ def main(cfg: BenchConfig):
         f.write(json.dumps(result) + "\n")
     print (result)
 
+if __name__ == "__main__":
     cfg = tyro.cli(BenchConfig, config=[tyro.conf.EnumChoicesFromValues,])
     main(cfg)
+
