@@ -131,7 +131,7 @@ def benchmark_one_model(
         "model_size": model_size.name,
         "experiment_name": experiment_name,
         "timestamp" : datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S"),
-        "device": f"{torch.cuda.device_count()}x{torch.cuda.get_device_name()}",
+        "gpu_info": f"{torch.cuda.device_count()}x{torch.cuda.get_device_name()}",
     }
 
 
